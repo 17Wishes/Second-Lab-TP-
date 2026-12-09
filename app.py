@@ -1,6 +1,6 @@
 from flask import Flask, request
 import sqlite3
-
+import html
 app = Flask(__name__)
 
 
@@ -30,14 +30,12 @@ def login():
         conn = sqlite3.connect('users.db')
         cursor = conn.cursor()
 
-        # УЯЗВИМОСТЬ SQLi: НЕБЕЗОПАСНАЯ КОНКАТЕНАЦИЯ
-        query = (
-f"SELECT * FROM users WHERE username='{username}' AND password='{password}'"
-)
-        print(f"DEBUG: Executing {query}")
+        # ИСПРАВЛЕНО (SQLi): Параметризованный запрос
+        query = "SELECT * FROM users WHERE username=? AND password=?"
+        print(f"DEBUG: Executing {query} with params")
 
         try:
-            cursor.execute(query)
+            cursor.execute(query, (username, password))
             user = cursor.fetchone()
             conn.close()
 
@@ -60,8 +58,9 @@ f"SELECT * FROM users WHERE username='{username}' AND password='{password}'"
 @app.route('/search')
 def search():
     query = request.args.get('q', '')
-    # УЯЗВИМОСТЬ XSS
-    return f"<h1>Search results for: {query}</h1>"
+    # ИСПРАВЛЕНО (XSS): Экранируем спецсимволы HTML
+    safe_query = html.escape(query)
+    return f"<h1>Search results for: {safe_query}</h1>"
 
 if __name__ == '__main__':
     init_db()
