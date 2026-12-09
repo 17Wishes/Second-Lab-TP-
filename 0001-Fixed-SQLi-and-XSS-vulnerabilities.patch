@@ -1,0 +1,55 @@
+From 6b1f759ff47e678bddabd55d925b6838675d5e2b Mon Sep 17 00:00:00 2001
+From: 17Wishes <kdzyscko228@gmail.com>
+Date: Wed, 9 Dec 2026 07:16:12 +0300
+Subject: [PATCH] Fixed SQLi and XSS vulnerabilities
+
+---
+ app.py | 17 ++++++++---------
+ 1 file changed, 8 insertions(+), 9 deletions(-)
+
+diff --git a/app.py b/app.py
+index 9b1ea62..907035e 100644
+--- a/app.py
++++ b/app.py
+@@ -1,6 +1,6 @@
+ from flask import Flask, request
+ import sqlite3
+-
++import html
+ app = Flask(__name__)
+ 
+ 
+@@ -30,14 +30,12 @@ def login():
+         conn = sqlite3.connect('users.db')
+         cursor = conn.cursor()
+ 
+-        # УЯЗВИМОСТЬ SQLi: НЕБЕЗОПАСНАЯ КОНКАТЕНАЦИЯ
+-        query = (
+-f"SELECT * FROM users WHERE username='{username}' AND password='{password}'"
+-)
+-        print(f"DEBUG: Executing {query}")
++        # ИСПРАВЛЕНО (SQLi): Параметризованный запрос
++        query = "SELECT * FROM users WHERE username=? AND password=?"
++        print(f"DEBUG: Executing {query} with params")
+ 
+         try:
+-            cursor.execute(query)
++            cursor.execute(query, (username, password))
+             user = cursor.fetchone()
+             conn.close()
+ 
+@@ -60,8 +58,9 @@ f"SELECT * FROM users WHERE username='{username}' AND password='{password}'"
+ @app.route('/search')
+ def search():
+     query = request.args.get('q', '')
+-    # УЯЗВИМОСТЬ XSS
+-    return f"<h1>Search results for: {query}</h1>"
++    # ИСПРАВЛЕНО (XSS): Экранируем спецсимволы HTML
++    safe_query = html.escape(query)
++    return f"<h1>Search results for: {safe_query}</h1>"
+ 
+ if __name__ == '__main__':
+     init_db()
+-- 
+2.56.1.windows.2
+
